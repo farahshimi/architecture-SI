@@ -1,4 +1,3 @@
-
 package tn.esprit.tpfoyer.service;
 
 import tn.esprit.tpfoyer.domain.Contrat;
@@ -24,5 +23,16 @@ public interface IContratService {
             LocalDate dateSignature,
             LocalDate dateDebut,
             LocalDate dateFin
+    );
+
+    // ATELIER 9 - KEYWORD 1
+    List<ContratDTO> getContratsByClient(
+            String nom,
+            String prenom
+    );
+
+    // ATELIER 9 - JPQL 3
+    List<ContratDTO> getContratsExpirantDansNHeures(
+            int heures
     );
 }

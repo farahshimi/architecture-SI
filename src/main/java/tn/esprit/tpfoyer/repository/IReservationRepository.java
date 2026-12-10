@@ -18,4 +18,10 @@ public interface IReservationRepository
     List<Reservation> findByDateFinLessThanEqual(
             LocalDate date
     );
+    List<Reservation> findByClient_IdClientAndVehicule_IdVehiculeAndDateFinBetweenOrderByDateFinDesc(
+            Long idClient,
+            Long idVehicule,
+            LocalDate debut,
+            LocalDate fin
+    );
 }

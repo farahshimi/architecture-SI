@@ -1,4 +1,3 @@
-
 package tn.esprit.tpfoyer.service;
 
 import lombok.RequiredArgsConstructor;
@@ -17,6 +16,7 @@ import tn.esprit.tpfoyer.repository.IVehiculeRepository;
 import tn.esprit.tpfoyer.web.dto.ReservationResponseDTO;
 import tn.esprit.tpfoyer.web.dto.ReservationWithContratRequestDTO;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -28,6 +28,7 @@ public class ReservationServiceImpl implements IReservationService {
     private final IVehiculeRepository vehiculeRepository;
     private final IContratRepository contratRepository;
 
+    // CREATE
     @Override
     public Reservation create(Reservation reservation) {
         if (reservation.getIdReservation() != null) {
@@ -40,6 +41,7 @@ public class ReservationServiceImpl implements IReservationService {
         return reservationRepository.save(reservation);
     }
 
+    // READ ONE
     @Override
     public Reservation findById(Long id) {
         return reservationRepository.findById(id)
@@ -48,11 +50,13 @@ public class ReservationServiceImpl implements IReservationService {
                 );
     }
 
+    // READ ALL
     @Override
     public List<Reservation> findAll() {
         return reservationRepository.findAll();
     }
 
+    // UPDATE
     @Override
     public Reservation update(Long id, Reservation reservation) {
         Reservation existante = findById(id);
@@ -66,6 +70,7 @@ public class ReservationServiceImpl implements IReservationService {
         return reservationRepository.save(existante);
     }
 
+    // DELETE
     @Override
     public void deleteById(Long id) {
         if (!reservationRepository.existsById(id)) {
@@ -75,7 +80,8 @@ public class ReservationServiceImpl implements IReservationService {
         reservationRepository.deleteById(id);
     }
 
-    // SERVICE 1 : Affecter une réservation à un client
+    // ATELIER 7 - SERVICE 1
+    // Affecter une réservation à un client
     @Override
     @Transactional
     public ReservationResponseDTO affecterReservationAClient(
@@ -100,7 +106,8 @@ public class ReservationServiceImpl implements IReservationService {
         return convertirEnDTO(saved);
     }
 
-    // SERVICE 5 : Créer une réservation et son contrat associé
+    // ATELIER 7 - SERVICE 5
+    // Créer une réservation et son contrat associé
     @Override
     @Transactional
     public ReservationResponseDTO creerReservationEtContratAssocie(
@@ -160,6 +167,36 @@ public class ReservationServiceImpl implements IReservationService {
         return convertirEnDTO(savedReservation);
     }
 
+    // ATELIER 9 - KEYWORD 2
+    // Liste des réservations d'un client pour un véhicule
+    // entre deux dates avec tri décroissant
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> getReservationsByClientAndVehicule(
+            Long idClient,
+            Long idVehicule,
+            LocalDate debut,
+            LocalDate fin) {
+
+        if (debut == null || fin == null || debut.isAfter(fin)) {
+            throw new IllegalArgumentException(
+                    "Intervalle de dates invalide"
+            );
+        }
+
+        return reservationRepository
+                .findByClient_IdClientAndVehicule_IdVehiculeAndDateFinBetweenOrderByDateFinDesc(
+                        idClient,
+                        idVehicule,
+                        debut,
+                        fin
+                )
+                .stream()
+                .map(this::convertirEnDTO)
+                .toList();
+    }
+
+    // CONVERSION DTO
     private ReservationResponseDTO convertirEnDTO(
             Reservation reservation) {
 
@@ -178,6 +215,7 @@ public class ReservationServiceImpl implements IReservationService {
         );
     }
 
+    // VALIDATION
     private void verifierReservation(Reservation reservation) {
 
         if (reservation.getDateDebut() == null ||

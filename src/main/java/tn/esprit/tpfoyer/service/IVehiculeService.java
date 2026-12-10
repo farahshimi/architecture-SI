@@ -1,9 +1,10 @@
-
 package tn.esprit.tpfoyer.service;
 
 import tn.esprit.tpfoyer.domain.Vehicule;
+import tn.esprit.tpfoyer.domain.CategorieVehicule;
 import tn.esprit.tpfoyer.web.dto.VehiculeDTO;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface IVehiculeService {
@@ -18,15 +19,23 @@ public interface IVehiculeService {
 
     void deleteById(Long id);
 
-    // Service 2 - Affecter un véhicule à un équipement
+    // ATELIER 7 - SERVICE 2
     VehiculeDTO affecterVehiculeAEquipement(
             Long idVehicule,
             Long idEquipement
     );
 
-    // Service 3 - Affecter une maintenance à un véhicule
+    // ATELIER 7 - SERVICE 3
     VehiculeDTO affecterMaintenanceAvehicule(
             String description,
             String immatriculation
+    );
+
+    // ATELIER 9 - JPQL 1
+    List<VehiculeDTO> getVehiculesDisponibles(
+            String ville,
+            CategorieVehicule categorie,
+            LocalDate dateDebut,
+            LocalDate dateFin
     );
 }

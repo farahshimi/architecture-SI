@@ -1,4 +1,3 @@
-
 package tn.esprit.tpfoyer.service;
 
 import lombok.RequiredArgsConstructor;
@@ -17,6 +16,8 @@ import tn.esprit.tpfoyer.web.dto.ContratDTO;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -51,6 +52,7 @@ public class ContratServiceImpl implements IContratService {
     // READ ONE
     @Override
     public Contrat findById(Long id) {
+
         return contratRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Contrat", id)
@@ -96,7 +98,9 @@ public class ContratServiceImpl implements IContratService {
         contratRepository.delete(contrat);
     }
 
-    // SERVICE 4 - Affecter un contrat à une réservation
+    // ATELIER 7 - SERVICE 4
+    // Affecter un contrat à une réservation
+
     @Override
     @Transactional
     public ContratDTO affecterContratAReservation(
@@ -119,7 +123,9 @@ public class ContratServiceImpl implements IContratService {
         }
 
         Contrat contrat = contratRepository
-                .findFirstByDateSignatureAndReservationIsNull(dateSignature)
+                .findFirstByDateSignatureAndReservationIsNull(
+                        dateSignature
+                )
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Aucun contrat disponible pour cette date de signature"
@@ -131,23 +137,83 @@ public class ContratServiceImpl implements IContratService {
 
         Contrat saved = contratRepository.save(contrat);
 
+        return convertirEnDTO(saved);
+    }
+
+    // ATELIER 9 - KEYWORD 1
+    // Contrats par nom et prénom du client
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ContratDTO> getContratsByClient(
+            String nom,
+            String prenom) {
+
+        return contratRepository
+                .findByClient_NomAndClient_Prenom(nom, prenom)
+                .stream()
+                .map(this::convertirEnDTO)
+                .toList();
+    }
+
+    // ATELIER 9 - JPQL 3
+    // Contrats expirant dans les N prochaines heures
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ContratDTO> getContratsExpirantDansNHeures(
+            int heures) {
+
+        if (heures <= 0) {
+            throw new IllegalArgumentException(
+                    "Le nombre d'heures doit être supérieur à zéro"
+            );
+        }
+
+        LocalDateTime maintenant =
+                LocalDateTime.now(ZoneId.of("Africa/Tunis"));
+
+        LocalDateTime limite =
+                maintenant.plusHours(heures);
+
+        // Expiration à minuit après le dernier jour
+        // de la réservation
+
+        return contratRepository
+                .findContratsExpirantDansNHeures(
+                        maintenant.toLocalDate(),
+                        limite.toLocalDate()
+                )
+                .stream()
+                .map(this::convertirEnDTO)
+                .toList();
+    }
+
+    // CONVERSION DTO
+
+    private ContratDTO convertirEnDTO(Contrat contrat) {
+
         return new ContratDTO(
-                saved.getIdContrat(),
-                saved.getDateSignature(),
-                saved.getMontantTotal(),
-                saved.isValide(),
-                saved.getReservation().getIdReservation(),
-                saved.getClient() != null
-                        ? saved.getClient().getIdClient()
+                contrat.getIdContrat(),
+                contrat.getDateSignature(),
+                contrat.getMontantTotal(),
+                contrat.isValide(),
+                contrat.getReservation() != null
+                        ? contrat.getReservation().getIdReservation()
+                        : null,
+                contrat.getClient() != null
+                        ? contrat.getClient().getIdClient()
                         : null
         );
     }
 
     // VALIDATION
+
     private void verifierMontant(Contrat contrat) {
 
         if (contrat.getMontantTotal() == null ||
-                contrat.getMontantTotal().compareTo(BigDecimal.ZERO) < 0) {
+                contrat.getMontantTotal()
+                        .compareTo(BigDecimal.ZERO) < 0) {
 
             throw new IllegalArgumentException(
                     "Le montant total doit être positif ou nul"

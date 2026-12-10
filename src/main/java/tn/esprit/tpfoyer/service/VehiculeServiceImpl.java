@@ -1,4 +1,3 @@
-
 package tn.esprit.tpfoyer.service;
 
 import lombok.RequiredArgsConstructor;
@@ -8,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.tpfoyer.domain.Vehicule;
 import tn.esprit.tpfoyer.domain.Equipement;
 import tn.esprit.tpfoyer.domain.Maintenance;
+import tn.esprit.tpfoyer.domain.CategorieVehicule;
 
 import tn.esprit.tpfoyer.exception.ResourceNotFoundException;
 
@@ -18,6 +18,7 @@ import tn.esprit.tpfoyer.repository.IMaintenanceRepository;
 import tn.esprit.tpfoyer.web.dto.VehiculeDTO;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,9 +31,9 @@ public class VehiculeServiceImpl implements IVehiculeService {
     private final IMaintenanceRepository maintenanceRepository;
 
     // CRUD - CREATE
-
     @Override
     public Vehicule create(Vehicule vehicule) {
+
         if (vehicule.getIdVehicule() != null) {
             throw new IllegalArgumentException(
                     "Un nouveau véhicule ne doit pas avoir d'identifiant"
@@ -43,25 +44,26 @@ public class VehiculeServiceImpl implements IVehiculeService {
         return vehiculeRepository.save(vehicule);
     }
 
-    // CRUD - READ
-
+    // CRUD - READ ONE
     @Override
     public Vehicule findById(Long id) {
+
         return vehiculeRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Vehicule", id)
                 );
     }
 
+    // CRUD - READ ALL
     @Override
     public List<Vehicule> findAll() {
         return vehiculeRepository.findAll();
     }
 
     // CRUD - UPDATE
-
     @Override
     public Vehicule update(Long id, Vehicule vehicule) {
+
         Vehicule existant = findById(id);
 
         verifierVehicule(vehicule);
@@ -77,9 +79,9 @@ public class VehiculeServiceImpl implements IVehiculeService {
     }
 
     // CRUD - DELETE
-
     @Override
     public void deleteById(Long id) {
+
         if (!vehiculeRepository.existsById(id)) {
             throw new ResourceNotFoundException("Vehicule", id);
         }
@@ -87,7 +89,8 @@ public class VehiculeServiceImpl implements IVehiculeService {
         vehiculeRepository.deleteById(id);
     }
 
-    // SERVICE 2 - Affecter un véhicule à un équipement
+    // ATELIER 7 - SERVICE 2
+    // Affecter un véhicule à un équipement
 
     @Override
     @Transactional
@@ -97,7 +100,8 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
         Vehicule vehicule = findById(idVehicule);
 
-        Equipement equipement = equipementRepository.findById(idEquipement)
+        Equipement equipement = equipementRepository
+                .findById(idEquipement)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Equipement", idEquipement
@@ -110,7 +114,9 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
         boolean dejaAffecte = vehicule.getEquipements()
                 .stream()
-                .anyMatch(e -> e.getIdEquipement().equals(idEquipement));
+                .anyMatch(e ->
+                        e.getIdEquipement().equals(idEquipement)
+                );
 
         if (!dejaAffecte) {
             vehicule.getEquipements().add(equipement);
@@ -121,7 +127,8 @@ public class VehiculeServiceImpl implements IVehiculeService {
         return convertirEnDTO(saved);
     }
 
-    // SERVICE 3 - Affecter une maintenance à un véhicule
+    // ATELIER 7 - SERVICE 3
+    // Affecter une maintenance à un véhicule
 
     @Override
     @Transactional
@@ -152,16 +159,54 @@ public class VehiculeServiceImpl implements IVehiculeService {
         return convertirEnDTO(vehicule);
     }
 
-    // Convertir un véhicule en DTO
+    // ATELIER 9 - JPQL 1
+    // Rechercher les véhicules disponibles
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeDTO> getVehiculesDisponibles(
+            String ville,
+            CategorieVehicule categorie,
+            LocalDate dateDebut,
+            LocalDate dateFin) {
+
+        if (dateDebut == null || dateFin == null ||
+                dateDebut.isAfter(dateFin)) {
+
+            throw new IllegalArgumentException(
+                    "Intervalle de dates invalide"
+            );
+        }
+
+        if (ville == null || ville.isBlank()) {
+            throw new IllegalArgumentException(
+                    "La ville est obligatoire"
+            );
+        }
+
+        return vehiculeRepository
+                .findVehiculesDisponibles(
+                        ville.trim(),
+                        categorie,
+                        dateDebut,
+                        dateFin
+                )
+                .stream()
+                .map(this::convertirEnDTO)
+                .toList();
+    }
+
+    // CONVERSION DTO
 
     private VehiculeDTO convertirEnDTO(Vehicule vehicule) {
 
-        List<Long> idsEquipements = vehicule.getEquipements() == null
-                ? new ArrayList<>()
-                : vehicule.getEquipements()
-                .stream()
-                .map(Equipement::getIdEquipement)
-                .toList();
+        List<Long> idsEquipements =
+                vehicule.getEquipements() == null
+                        ? new ArrayList<>()
+                        : vehicule.getEquipements()
+                        .stream()
+                        .map(Equipement::getIdEquipement)
+                        .toList();
 
         return new VehiculeDTO(
                 vehicule.getIdVehicule(),
@@ -175,12 +220,13 @@ public class VehiculeServiceImpl implements IVehiculeService {
         );
     }
 
-    // Validation des données du véhicule
+    // VALIDATION
 
     private void verifierVehicule(Vehicule vehicule) {
 
         if (vehicule.getImmatriculation() == null ||
                 vehicule.getImmatriculation().isBlank()) {
+
             throw new IllegalArgumentException(
                     "L'immatriculation est obligatoire"
             );
@@ -188,6 +234,7 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
         if (vehicule.getMarque() == null ||
                 vehicule.getMarque().isBlank()) {
+
             throw new IllegalArgumentException(
                     "La marque est obligatoire"
             );
@@ -195,6 +242,7 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
         if (vehicule.getModele() == null ||
                 vehicule.getModele().isBlank()) {
+
             throw new IllegalArgumentException(
                     "Le modèle est obligatoire"
             );
@@ -213,7 +261,9 @@ public class VehiculeServiceImpl implements IVehiculeService {
         }
 
         if (vehicule.getTarifJournalier() == null ||
-                vehicule.getTarifJournalier().compareTo(BigDecimal.ZERO) < 0) {
+                vehicule.getTarifJournalier()
+                        .compareTo(BigDecimal.ZERO) < 0) {
+
             throw new IllegalArgumentException(
                     "Le tarif journalier doit être positif ou nul"
             );

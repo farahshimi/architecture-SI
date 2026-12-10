@@ -1,8 +1,8 @@
-
 package tn.esprit.tpfoyer.web.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,6 +14,7 @@ import tn.esprit.tpfoyer.service.IReservationService;
 import tn.esprit.tpfoyer.web.dto.ReservationResponseDTO;
 import tn.esprit.tpfoyer.web.dto.ReservationWithContratRequestDTO;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Tag(
@@ -104,5 +105,41 @@ public class ReservationController {
             @RequestBody ReservationWithContratRequestDTO requestDTO) {
 
         return reservationService.creerReservationEtContratAssocie(requestDTO);
+    }
+
+    // ATELIER 9 - KEYWORD 2
+    @Operation(
+            summary = "Keyword 2 - Réservations par client et véhicule",
+            description = "Retourne les réservations d'un client pour un véhicule donné, "
+                    + "dont la date de fin est comprise entre deux dates, "
+                    + "triées par date de fin décroissante"
+    )
+    @ApiResponse(
+            responseCode = "200",
+            description = "Liste des réservations récupérée avec succès"
+    )
+    @ApiResponse(
+            responseCode = "400",
+            description = "Paramètres ou dates invalides"
+    )
+    @GetMapping("/par-client-vehicule")
+    public List<ReservationResponseDTO> getReservationsByClientAndVehicule(
+            @RequestParam("idClient") Long idClient,
+            @RequestParam("idVehicule") Long idVehicule,
+
+            @RequestParam("debut")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate debut,
+
+            @RequestParam("fin")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate fin) {
+
+        return reservationService.getReservationsByClientAndVehicule(
+                idClient,
+                idVehicule,
+                debut,
+                fin
+        );
     }
 }
